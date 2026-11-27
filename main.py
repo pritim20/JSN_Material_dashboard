@@ -417,6 +417,14 @@ def api_material_delete(key):
     return jsonify({"ok": True, "message": f"Deleted {row['material']} and its history"})
 
 
+@app.delete("/api/data")
+@login_required
+def api_wipe_all():
+    """Delete every In/Out entry for every material."""
+    get_db().execute("DELETE FROM txns")
+    return jsonify({"ok": True, "message": "Deleted all data"})
+
+
 @app.get("/export.csv")
 @login_required
 def export_csv():

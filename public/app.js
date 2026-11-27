@@ -60,8 +60,31 @@
     $("#stock").innerHTML = shown.length ? shown.map(i => `<tr>
         <td>${esc(i.name)}</td>
         <td class="num">${fmt(i.bal)}</td>
-      </tr>`).join("") : `<tr><td colspan="2" class="log-empty">No materials match your search.</td></tr>`;
+        <td style="width:1%">
+          <button class="btn btn-ghost" type="button" data-delmat="${esc(i.key)}" title="Delete material" aria-label="Delete material" style="padding:6px 8px;line-height:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path><path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="3" class="log-empty">No materials match your search.</td></tr>`;
   }
+  if ($("#stock")) $("#stock").addEventListener("click", async e => {
+    const b = e.target.closest("[data-delmat]");
+    if (!b) return;
+    const m = stockMap().get(b.dataset.delmat);
+    if (!confirm(`Delete "${m ? m.name : "this material"}" and ALL of its In/Out history? This cannot be undone.`)) return;
+    b.disabled = true;
+    try {
+      const r = await api(`/api/material/${encodeURIComponent(b.dataset.delmat)}`, {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e2) {
+      if (e2.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    } finally { b.disabled = false; }
+  });
 
   /* ---------- form helpers ---------- */
   function setErr(form, k, msg) {
@@ -210,10 +233,34 @@
       setMode("out"); open("#mOut");
     }
   }
-  window.JSN = { editTxn };
+  /* ---------- delete an existing entry (called from the History page) ---------- */
+  async function deleteTxn(t) {
+    if (!confirm("Delete this entry? This cannot be undone.")) return;
+    try {
+      const r = await api(`/api/txn/${t.id}`, {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e) {
+      if (e.data && e.data.errors) toast(Object.values(e.data.errors)[0]);
+      else if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    }
+  }
+  window.JSN = { editTxn, deleteTxn };
 
   /* ---------- filters ---------- */
   if ($("#q")) $("#q").addEventListener("input", render);
+
+  /* ---------- wipe everything ---------- */
+  if ($("#wipeAll")) $("#wipeAll").onclick = async () => {
+    if (!confirm("Delete ALL materials and ALL In/Out history? This cannot be undone.")) return;
+    if (prompt('Type "DELETE" to confirm.') !== "DELETE") return;
+    const btn = $("#wipeAll"); btn.disabled = true;
+    try {
+      const r = await api("/api/data", {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e) {
+      if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    } finally { btn.disabled = false; }
+  };
 
   /* ---------- start ---------- */
   document.querySelectorAll('a[href="/export.csv"]').forEach(a => a.href = "/export.csv?tz=" + new Date().getTimezoneOffset()); // dates in the viewer's timezone

@@ -23,7 +23,17 @@
       <td>${esc(t.company || "—")}</td>
       <td>${esc(t.project || "—")}</td>
       <td>${esc(t.handover || "—")}</td>
-      <td><button class="btn btn-ghost" type="button" data-edit="${t.id}" style="padding:6px 12px;font-size:13px">Edit</button></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost" type="button" data-edit="${t.id}" style="padding:6px 12px;font-size:13px">Edit</button>
+        <button class="btn btn-ghost" type="button" data-delrow="${t.id}" title="Delete entry" aria-label="Delete entry" style="padding:6px 8px;line-height:0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path><path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+        </button>
+      </td>
     </tr>`;
   }
 
@@ -48,9 +58,10 @@
   }
 
   $("#hist").addEventListener("click", e => {
-    const b = e.target.closest("[data-edit]");
-    const t = b && txns.find(x => x.id === Number(b.dataset.edit));
-    if (t) window.JSN.editTxn(t);
+    const edit = e.target.closest("[data-edit]");
+    if (edit) { const t = txns.find(x => x.id === Number(edit.dataset.edit)); if (t) window.JSN.editTxn(t); return; }
+    const del = e.target.closest("[data-delrow]");
+    if (del) { const t = txns.find(x => x.id === Number(del.dataset.delrow)); if (t) window.JSN.deleteTxn(t); }
   });
 
   function bind(attr, apply) {

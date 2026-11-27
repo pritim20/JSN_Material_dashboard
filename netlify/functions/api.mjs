@@ -240,6 +240,21 @@ async function apiDelete(id) {
   return { ok: true, message: "Entry deleted" };
 }
 
+async function apiMaterialDelete(key) {
+  const name = await mutate(doc => {
+    const row = doc.txns.find(t => t.material_key === key);
+    if (!row) throw new HttpError(404, { errors: { qty: "This material no longer exists." } });
+    doc.txns = doc.txns.filter(t => t.material_key !== key);
+    return row.material;
+  });
+  return { ok: true, message: `Deleted ${name} and its history` };
+}
+
+async function apiWipeAll() {
+  await mutate(doc => { doc.txns = []; });
+  return { ok: true, message: "Deleted all data" };
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const csvCell = v => { v = String(v ?? ""); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
 async function exportCsv(url) {
@@ -283,6 +298,9 @@ export default async (req) => {
     const t = path.match(/^\/api\/txn\/(\d+)$/);
     if (t && m === "PUT") return json(await apiEdit(Number(t[1]), body));
     if (t && m === "DELETE") return json(await apiDelete(Number(t[1])));
+    const mat = path.match(/^\/api\/material\/([^/]+)$/);
+    if (mat && m === "DELETE") return json(await apiMaterialDelete(decodeURIComponent(mat[1])));
+    if (path === "/api/data" && m === "DELETE") return json(await apiWipeAll());
 
     return json({ error: "Not found" }, 404);
   } catch (e) {

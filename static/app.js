@@ -248,6 +248,19 @@
   /* ---------- filters ---------- */
   if ($("#q")) $("#q").addEventListener("input", render);
 
+  /* ---------- wipe everything ---------- */
+  if ($("#wipeAll")) $("#wipeAll").onclick = async () => {
+    if (!confirm("Delete ALL materials and ALL In/Out history? This cannot be undone.")) return;
+    if (prompt('Type "DELETE" to confirm.') !== "DELETE") return;
+    const btn = $("#wipeAll"); btn.disabled = true;
+    try {
+      const r = await api("/api/data", {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e) {
+      if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    } finally { btn.disabled = false; }
+  };
+
   /* ---------- start ---------- */
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000); // pick up entries made by other users
