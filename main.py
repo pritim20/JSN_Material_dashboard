@@ -405,6 +405,18 @@ def api_txn_delete(tid):
     return jsonify({"ok": True, "message": "Entry deleted"})
 
 
+@app.delete("/api/material/<key>")
+@login_required
+def api_material_delete(key):
+    """Delete a material and all of its In/Out history."""
+    db = get_db()
+    row = db.execute("SELECT material FROM txns WHERE material_key=? LIMIT 1", (key,)).fetchone()
+    if row is None:
+        return jsonify({"errors": {"qty": "This material no longer exists."}}), 404
+    db.execute("DELETE FROM txns WHERE material_key=?", (key,))
+    return jsonify({"ok": True, "message": f"Deleted {row['material']} and its history"})
+
+
 @app.get("/export.csv")
 @login_required
 def export_csv():

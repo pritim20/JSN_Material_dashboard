@@ -59,8 +59,31 @@
     $("#stock").innerHTML = shown.length ? shown.map(i => `<tr>
         <td>${esc(i.name)}</td>
         <td class="num">${fmt(i.bal)}</td>
-      </tr>`).join("") : `<tr><td colspan="2" class="log-empty">No materials match your search.</td></tr>`;
+        <td style="width:1%">
+          <button class="btn btn-ghost" type="button" data-delmat="${esc(i.key)}" title="Delete material" aria-label="Delete material" style="padding:6px 8px;line-height:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path><path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="3" class="log-empty">No materials match your search.</td></tr>`;
   }
+  if ($("#stock")) $("#stock").addEventListener("click", async e => {
+    const b = e.target.closest("[data-delmat]");
+    if (!b) return;
+    const m = stockMap().get(b.dataset.delmat);
+    if (!confirm(`Delete "${m ? m.name : "this material"}" and ALL of its In/Out history? This cannot be undone.`)) return;
+    b.disabled = true;
+    try {
+      const r = await api(`/api/material/${encodeURIComponent(b.dataset.delmat)}`, {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e2) {
+      if (e2.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    } finally { b.disabled = false; }
+  });
 
   /* ---------- form helpers ---------- */
   function setErr(form, k, msg) {
