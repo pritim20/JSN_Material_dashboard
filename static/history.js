@@ -23,7 +23,10 @@
       <td>${esc(t.company || "—")}</td>
       <td>${esc(t.project || "—")}</td>
       <td>${esc(t.handover || "—")}</td>
-      <td><button class="btn btn-ghost" type="button" data-edit="${t.id}" style="padding:6px 12px;font-size:13px">Edit</button></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost" type="button" data-edit="${t.id}" style="padding:6px 12px;font-size:13px">Edit</button>
+        <button class="btn btn-ghost" type="button" data-delrow="${t.id}" style="padding:6px 12px;font-size:13px">Delete</button>
+      </td>
     </tr>`;
   }
 
@@ -48,9 +51,10 @@
   }
 
   $("#hist").addEventListener("click", e => {
-    const b = e.target.closest("[data-edit]");
-    const t = b && txns.find(x => x.id === Number(b.dataset.edit));
-    if (t) window.JSN.editTxn(t);
+    const edit = e.target.closest("[data-edit]");
+    if (edit) { const t = txns.find(x => x.id === Number(edit.dataset.edit)); if (t) window.JSN.editTxn(t); return; }
+    const del = e.target.closest("[data-delrow]");
+    if (del) { const t = txns.find(x => x.id === Number(del.dataset.delrow)); if (t) window.JSN.deleteTxn(t); }
   });
 
   function bind(attr, apply) {

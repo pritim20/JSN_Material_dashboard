@@ -209,7 +209,18 @@
       setMode("out"); open("#mOut");
     }
   }
-  window.JSN = { editTxn };
+  /* ---------- delete an existing entry (called from the History page) ---------- */
+  async function deleteTxn(t) {
+    if (!confirm("Delete this entry? This cannot be undone.")) return;
+    try {
+      const r = await api(`/api/txn/${t.id}`, {}, "DELETE");
+      toast(r.message); await refresh();
+    } catch (e) {
+      if (e.data && e.data.errors) toast(Object.values(e.data.errors)[0]);
+      else if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+    }
+  }
+  window.JSN = { editTxn, deleteTxn };
 
   /* ---------- filters ---------- */
   if ($("#q")) $("#q").addEventListener("input", render);
