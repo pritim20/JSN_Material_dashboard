@@ -1,5 +1,6 @@
 // JSN AI Material - API (Netlify Function). Replaces the Flask server in main.py.
 // Data is kept in Netlify Blobs (Netlify's built-in storage) - no database to set up.
+// (redeployed to refresh the Blobs access token after it expired)
 // Needs these environment variables (Site configuration -> Environment variables):
 //   SESSION_SECRET   long random string used to sign the login cookie
 //   ADMIN_PASSWORD   login password   (ADMIN_USER is optional, default "admin")
