@@ -251,7 +251,10 @@ async function apiMaterialDelete(key) {
   return { ok: true, message: `Deleted ${name} and its history` };
 }
 
-async function apiWipeAll() {
+async function apiWipeAll(d) {
+  const adminPass = env("ADMIN_PASSWORD");
+  if (!adminPass) throw new HttpError(500, { error: "ADMIN_PASSWORD is not set on the server." });
+  if (!sameText(d.password ?? "", adminPass)) throw new HttpError(403, { error: "Incorrect password." });
   await mutate(doc => { doc.txns = []; });
   return { ok: true, message: "Deleted all data" };
 }
@@ -293,7 +296,7 @@ export default async (req) => {
     if (path === "/api/data" && m === "GET") return json({ ...(await apiData()), user });
     if (path === "/api/history" && m === "GET") return json(await apiHistory());
 
-    const body = ["POST", "PUT"].includes(m) ? await req.json().catch(() => ({})) : {};
+    const body = ["POST", "PUT", "DELETE"].includes(m) ? await req.json().catch(() => ({})) : {};
     if (path === "/api/in" && m === "POST") return json(await apiIn(body));
     if (path === "/api/out" && m === "POST") return json(await apiOut(body));
     const t = path.match(/^\/api\/txn\/(\d+)$/);
@@ -301,7 +304,7 @@ export default async (req) => {
     if (t && m === "DELETE") return json(await apiDelete(Number(t[1])));
     const mat = path.match(/^\/api\/material\/([^/]+)$/);
     if (mat && m === "DELETE") return json(await apiMaterialDelete(decodeURIComponent(mat[1])));
-    if (path === "/api/data" && m === "DELETE") return json(await apiWipeAll());
+    if (path === "/api/data" && m === "DELETE") return json(await apiWipeAll(body));
 
     return json({ error: "Not found" }, 404);
   } catch (e) {

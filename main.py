@@ -420,7 +420,10 @@ def api_material_delete(key):
 @app.delete("/api/data")
 @login_required
 def api_wipe_all():
-    """Delete every In/Out entry for every material."""
+    """Delete every In/Out entry for every material. Requires the login password to confirm."""
+    d = request.get_json(silent=True) or {}
+    if not check_password_hash(ADMIN_PASS_HASH, d.get("password", "")):
+        return jsonify({"error": "Incorrect password."}), 403
     get_db().execute("DELETE FROM txns")
     return jsonify({"ok": True, "message": "Deleted all data"})
 

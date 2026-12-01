@@ -251,17 +251,23 @@
   /* ---------- wipe everything ---------- */
   if ($("#wipeAll")) $("#wipeAll").onclick = async () => {
     if (!confirm("Delete ALL materials and ALL In/Out history? This cannot be undone.")) return;
-    if (prompt('Type "DELETE" to confirm.') !== "DELETE") return;
+    const password = prompt("Enter the login password to confirm.");
+    if (!password) return;
     const btn = $("#wipeAll"); btn.disabled = true;
     try {
-      const r = await api("/api/data", {}, "DELETE");
+      const r = await api("/api/data", { password }, "DELETE");
       toast(r.message); await refresh();
     } catch (e) {
-      if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
+      if (e.data && e.data.error) toast(e.data.error);
+      else if (e.message !== "auth") toast("Could not delete. Check the server is running and try again.");
     } finally { btn.disabled = false; }
   };
 
   /* ---------- start ---------- */
+  if ($("#stock")) { // first load can be slow (server cold start): show that it's working, not stuck
+    $("#stockPanel").hidden = false; $("#stockEmpty").hidden = true;
+    $("#stock").innerHTML = `<tr><td colspan="3" class="log-empty">Loading…</td></tr>`;
+  }
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000); // pick up entries made by other users
 })();
